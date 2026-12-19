@@ -1,0 +1,18 @@
+backend/
+  config/settings/{base,dev,test,prod}.py
+  apps/{accounts,university,staffing,tickets,files,notifications,audit,operations,reports,workflows}/
+  tests/integration/
+frontend/
+  src/app/
+  src/features/{auth,student,employee,teacher,admin,tickets,notifications}/
+  src/shared/{api,ui,validation,dates}/
+  tests/e2e/
+docs/{00-management,01-requirements,02-architecture,03-database,04-security,05-api,06-ui-ux,07-testing,08-deployment,09-user-guides,10-maintenance}/
+infrastructure/{nginx,docker}/
+scripts/
+.github/workflows/
+README.md
+CHANGELOG.md
+SECURITY.md
+.env.example
+.gitignore

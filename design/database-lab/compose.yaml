@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: unisupport_design
+      POSTGRES_USER: unisupport
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - design_db:/var/lib/postgresql/data
+      - ./database:/design:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U unisupport -d unisupport_design']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  design_db:

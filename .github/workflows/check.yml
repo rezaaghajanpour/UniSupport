@@ -1,0 +1,18 @@
+name: Development checks
+on: [push, pull_request]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure disposable secrets
+        run: |
+          printf 'POSTGRES_DB=unisupport\nPOSTGRES_USER=unisupport\nPOSTGRES_PASSWORD=%s\nDJANGO_SECRET_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 48)" > .env
+      - run: docker compose up -d --build --wait
+      - run: docker compose exec -T backend python manage.py migrate --noinput
+      - run: docker compose exec -T backend python manage.py makemigrations --check --dry-run
+      - run: docker compose exec -T backend python manage.py test
+      - run: docker compose run --rm --no-deps --user root frontend npm run build
+      - run: docker compose exec -T frontend npm test
+      - if: always()
+        run: docker compose down -v

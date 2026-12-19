@@ -1,0 +1,35 @@
+{
+  "accounts": [],
+  "university": [],
+  "staffing": [
+    "accounts",
+    "university"
+  ],
+  "tickets": [
+    "accounts",
+    "university",
+    "staffing"
+  ],
+  "files": [
+    "tickets"
+  ],
+  "notifications": [],
+  "audit": [],
+  "operations": [],
+  "reports": [
+    "accounts",
+    "university",
+    "staffing",
+    "tickets"
+  ],
+  "workflows": [
+    "accounts",
+    "university",
+    "staffing",
+    "tickets",
+    "files",
+    "notifications",
+    "audit",
+    "operations"
+  ]
+}

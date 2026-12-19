@@ -1,0 +1,15 @@
+import {useEffect,useState} from 'react';
+import {request,initCsrf} from './api/client';
+import type {User} from './api/types';
+type Row={id:string;name:string;section_id?:string};
+type Page<T>={results:T[]};
+type Responsibility={id:string;status:string;items:{id:string;subsection_id:string;status:string}[]};
+export function UniversityCore(){
+ const [user,setUser]=useState<User|null>(null),[sections,setSections]=useState<Row[]>([]),[subs,setSubs]=useState<Row[]>([]),[sid,setSid]=useState(''),[ids,setIds]=useState<string[]>([]),[rows,setRows]=useState<Responsibility[]>([]),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false);
+ async function refresh(){try{const u=await request<User>('/auth/me/');setUser(u);setSections((await request<Page<Row>>('/catalog/sections/?page_size=100')).results);if(u.role==='EMPLOYEE'||u.role==='ADMIN')setRows((await request<Page<Responsibility>>('/responsibility-requests/')).results);}catch{setUser(null);setSections([]);setSubs([]);setRows([]);setMsg('ابتدا وارد حساب واقعی شوید.');}}
+ useEffect(()=>{void refresh()},[]);
+ useEffect(()=>{let current=true;setSubs([]);setIds([]);if(sid)request<Page<Row>>('/catalog/subsections/?section_id='+encodeURIComponent(sid)+'&page_size=100').then(x=>{if(current)setSubs(x.results)}).catch(()=>{if(current)setMsg('دریافت زیربخش ناموفق بود')});return()=>{current=false}},[sid]);
+ async function send(){if(busy||!ids.length)return;setBusy(true);try{await initCsrf();await request('/responsibility-requests/','POST',{section_id:sid,subsection_ids:ids},crypto.randomUUID());setMsg('درخواست ثبت شد');setIds([]);await refresh()}catch(e){setMsg(String(e))}finally{setBusy(false)}}
+ async function review(id:string,decision:string){const reason=window.prompt('دلیل تصمیم');if(!reason?.trim()||busy)return;setBusy(true);try{await initCsrf();await request('/admin/responsibility-items/'+id+'/review/','POST',{decision,reason});await refresh()}catch(e){setMsg(String(e))}finally{setBusy(false)}}
+ return <section className="panel" dir="rtl"><h2>ساختار واقعی دانشگاه و مسئولیت‌ها</h2><button onClick={()=>{setSid('');void refresh()}}>به‌روزرسانی حساب و فهرست</button>{user&&<><label>بخش<select value={sid} onChange={e=>setSid(e.target.value)}><option value="">انتخاب</option>{sections.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>{subs.map(s=><label key={s.id}>{user.role==='EMPLOYEE'&&<input type="checkbox" checked={ids.includes(s.id)} onChange={e=>setIds(old=>e.target.checked?[...old,s.id]:old.filter(i=>i!==s.id))}/>} {s.name}</label>)}{user.role==='EMPLOYEE'&&<button disabled={busy||!ids.length||!user.verified} onClick={send}>درخواست مسئولیت</button>}{rows.map(r=><article key={r.id}>درخواست {r.id} — {r.status}{r.items.map(i=><div key={i.id}>زیربخش {i.subsection_id} — {i.status}{user.role==='ADMIN'&&i.status==='PENDING'&&<><button disabled={busy} onClick={()=>review(i.id,'APPROVED')}>تأیید</button><button disabled={busy} onClick={()=>review(i.id,'REJECTED')}>رد</button></>}</div>)}</article>)}</>}<p role="status">{msg}</p></section>
+}
